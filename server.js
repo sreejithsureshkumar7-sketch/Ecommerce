@@ -7,15 +7,20 @@ const fs = require('fs');
 const path = require('path');
 
 const app = express();
-const PORT = 5000;
-const SECRET = 'change-this-secret';
-const DB = path.join(__dirname, '../data/db.json');
+const PORT = process.env.PORT || 5000;
+const SECRET = process.env.JWT_SECRET || 'change-this-secret';
+// Vercel's filesystem is read-only except /tmp; locally keep data inside the repo.
+const DB = process.env.VERCEL ? '/tmp/sree-shop-db.json' : path.join(__dirname, 'data', 'db.json');
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../frontend')));
+// Serve only the frontend files from the repo root (not server code/data).
+app.get(['/', '/index.html'], (req,res)=>res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/app.js', (req,res)=>res.sendFile(path.join(__dirname, 'app.js')));
+app.get('/style.css', (req,res)=>res.sendFile(path.join(__dirname, 'style.css')));
 
 function seed(){
+  fs.mkdirSync(path.dirname(DB), {recursive:true});
   if(!fs.existsSync(DB)){
     const adminPass = bcrypt.hashSync('admin123', 10);
     const userPass = bcrypt.hashSync('user123', 10);
@@ -100,5 +105,11 @@ app.put('/api/orders/:id/status', auth, admin, (req,res)=>{
   if(!order) return res.status(404).json({message:'Order not found'});
   order.status = req.body.status; write(db); res.json(order);
 });
-app.get('*', (req,res)=>res.sendFile(path.join(__dirname, '../frontend/index.html')));
-app.listen(PORT, ()=>console.log(`Server running: http://localhost:${PORT}`));
+app.use((req,res)=>{
+  if(req.path.startsWith('/api/')) return res.status(404).json({message:'Not found'});
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+if(require.main === module){
+  app.listen(PORT, ()=>console.log(`Server running: http://localhost:${PORT}`));
+}
+module.exports = app;

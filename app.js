@@ -95,6 +95,14 @@ function localRequest(method, path, body){
   return {ok:false, data:{message:'Not found'}};
 }
 
+// Honest demo-mode banner: visible only when the localStorage fallback is
+// active (apiAvailable === false); hidden while unknown and in real API mode.
+function updateDemoBanner(){
+  const banner = document.getElementById('demoBanner');
+  if(banner) banner.hidden = apiAvailable !== false;
+}
+function setApiAvailable(value){ apiAvailable = value; updateDemoBanner(); }
+
 async function request(method, path, body){
   if(apiAvailable !== false){
     try{
@@ -111,15 +119,16 @@ async function request(method, path, body){
       if(data !== null && (r.ok || data.message)){
         // A JSON API answered (even with an auth/validation message).
         if(r.status !== 404 || path.startsWith('/products/') || path.startsWith('/orders/')){
-          apiAvailable = true;
+          setApiAvailable(true);
           return {ok:r.ok, data};
         }
       }
-      apiAvailable = false; // static host: /api is not a real backend here
+      setApiAvailable(false); // static host: /api is not a real backend here
     }catch(e){
-      apiAvailable = false;
+      setApiAvailable(false);
     }
   }
+  updateDemoBanner();
   return localRequest(method, path, body || {});
 }
 

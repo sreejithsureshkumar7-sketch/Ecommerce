@@ -13,6 +13,7 @@ const SECRET = process.env.JWT_SECRET || 'change-this-secret';
 const DB = process.env.VERCEL ? '/tmp/sree-shop-db.json' : path.join(__dirname, 'data', 'db.json');
 
 app.use(cors());
+app.get('/health', (req,res)=>res.json({ok:true, service:'sree-shop'}));
 app.use(express.json());
 // Serve only the frontend files from the repo root (not server code/data).
 app.get(['/', '/index.html'], (req,res)=>res.sendFile(path.join(__dirname, 'index.html')));
